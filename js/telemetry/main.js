@@ -69,7 +69,7 @@ function makeWorker() {
     const r = ev.data;
     if (r.type === 'fatal') {
       console.error('scan worker:', r.reason);
-      toast(`Scanner failed to start: ${r.reason}`);
+      toast(`扫描器启动失败: ${r.reason}`);
       for (const [k, fn] of w._waiting) { w._waiting.delete(k); fn({ type: 'empty', reason: r.reason }); }
       return;
     }
@@ -78,7 +78,7 @@ function makeWorker() {
   };
   w.onerror = (e) => {
     console.error('scan worker error', e.message);
-    toast(`Scanner error: ${e.message}`);
+    toast(`扫描器错误: ${e.message}`);
     for (const [k, fn] of w._waiting) { w._waiting.delete(k); fn({ type: 'empty', reason: e.message }); }
   };
   return w;
@@ -92,9 +92,6 @@ function ask(w, path, file) {
   });
 }
 
-// Recursively collect dropped files. Only directory listings happen here;
-// entry.file() is deferred so a folder of thousands of images is not stat'ed
-// until its turn to be scanned.
 async function gatherEntries(dt) {
   const roots = [];
   for (const it of dt.items ? Array.from(dt.items) : []) {
@@ -118,7 +115,7 @@ async function gatherEntries(dt) {
       batch();
     } else resolve();
   });
-  setStatus('Listing folder…');
+  setStatus('正在列出文件夹…');
   await Promise.all(roots.map((r) => walk(r, '')));
   return out;
 }
@@ -193,8 +190,6 @@ function registerClip(clip) {
   state.needRender = true;
 }
 
-// The scene's origin, from the first clip with a fix; a photo folder may get
-// its first one late. True when this call set it.
 function ensureFrame(clip) {
   if (state.frame || !clip.gps || !clip.gps.n) return false;
   let k = 0;
@@ -263,14 +258,12 @@ function colorScalar(clip, i) {
   }
 }
 
-// The summed exposure, or the one factor there is when no factor is shared.
 function expoLine(clip) {
   const e = clip.expo;
   if (!e) return null;
   return e.total || e.stops[[0, 1, 2].find((k) => e.any >> k & 1)];
 }
 
-// The exposure record at `t`: the frame's, or exactly that photo's; -1 if none.
 function expoIndex(clip, t) {
   const e = clip.expo;
   if (!e || !e.n) return -1;
@@ -332,8 +325,6 @@ function rebuildClip(clip) {
   buildTrail(clip);
 }
 
-// Sensor axes drawn along the track every `trail` seconds: where the camera
-// was pointing, in the same picture as where it was.
 function buildTrail(clip) {
   const bufs = clip.gpu.trail;
   if (!opts.trail || !clip.att || !clip.pos || !clip.sel) { for (const b of bufs) b.n = 0; return; }
@@ -362,9 +353,6 @@ function buildTrail(clip) {
 
 function rebuildAll() { for (const c of state.clips) rebuildClip(c); state.needRender = true; }
 
-// The attitude the camera wrote, as [x,y,z,w] taking sensor axes into the
-// world. The reader reports which sense makes gravity constant; the other
-// sense is its conjugate.
 function attitudeAt(clip, t) {
   const a = clip.att;
   if (!a || !a.n) return null;
@@ -519,7 +507,7 @@ function clipSpan(clip) {
   return d || 1;
 }
 
-const fmtShutter = (s) => (s >= 0.3 ? `${s.toFixed(s < 10 ? 1 : 0)} s` : `1/${Math.round(1 / s)} s`);
+const fmtShutter = (s) => (s >= 0.3 ? `${s.toFixed(s < 10 ? 1 : 0)} 秒` : `1/${Math.round(1 / s)} 秒`);
 const fmtEv = (v) => (Math.abs(v) < 0.05 ? '0.0 EV' : `${v > 0 ? '+' : ''}${v.toFixed(1)} EV`);
 // The factor rows plot log2 of the value, so a stop is one height anywhere.
 const FACTORS = [
@@ -538,7 +526,7 @@ function exposureRows(clip, rows) {
       const f = FACTORS[shared[0]];
       ch.push(chan(clip, 'ev', f.name, f.color, e.t, e.total, 1));
     } else {
-      ch.push(chan(clip, 'ev', 'total', '#e8eaf2', e.t, e.total, 1));
+      ch.push(chan(clip, 'ev', '总计', '#e8eaf2', e.t, e.total, 1));
       for (const k of shared)
         if (e.varies[k]) ch.push(chan(clip, `ev${k}`, FACTORS[k].name, FACTORS[k].color, e.t, e.stops[k], 1));
     }
@@ -546,7 +534,7 @@ function exposureRows(clip, rows) {
   }
   FACTORS.forEach((f, k) => {
     if (opts.rows[f.key] && e.any >> k & 1)
-      rows.push({ label: f.label, unit: 'log scale', fmt: f.fmt,
+      rows.push({ label: f.label, unit: '对数刻度', fmt: f.fmt,
                   channels: [chan(clip, `lg${k}`, f.name, f.color, e.t, e.log2[k], 1)] });
   });
 }
@@ -648,7 +636,7 @@ function updateCounts() {
   $('st-scanned').textContent = state.scanned.toLocaleString();
   $('st-found').textContent = String(state.found);
 }
-function clipLabel(c, i) { return opts.privacy ? `Clip ${i + 1}` : c.name; }
+function clipLabel(c, i) { return opts.privacy ? `片段 ${i + 1}` : c.name; }
 
 function renderList() {
   dom.list.innerHTML = '';
@@ -671,14 +659,14 @@ function renderList() {
       const t = document.createElement('span');
       t.className = 'tag ' + (ok ? 'ok' : 'bad');
       t.textContent = txt;
-      t.title = ok ? 'readings look like a working sensor' : 'present, but the checks are not satisfied';
+      t.title = ok ? '读数看起来像是正常工作的传感器' : '数据存在，但未通过检查';
       el.append(t);
     }
     if (c.expo) {
       const t = document.createElement('span');
       t.className = 'tag';
       t.textContent = 'EXP';
-      t.title = 'records its exposure: shutter, ISO or aperture';
+      t.title = '记录了曝光信息：快门、ISO 或光圈';
       el.append(t);
     }
     el.onclick = () => selectClip(i);
@@ -691,7 +679,7 @@ function selectClip(i) {
   state.play = 0;
   const c = state.clips[i];
   fitClip(c);
-  dom.report.textContent = c ? (opts.privacy ? scrubReport(c.report) : c.report) : '—';
+  dom.report.textContent = c ? translateReport(opts.privacy ? scrubReport(c.report) : c.report) : '—';
   renderList();
   refreshCharts();
   updateLegend();
@@ -699,10 +687,31 @@ function selectClip(i) {
   state.needRender = true;
 }
 
-// Distances and rates say nothing about where; the fix line and any wall
-// clock do, so only those go.
 function scrubReport(text) {
   return text.split('\n').filter((l) => !/first fix|unix|utc/i.test(l)).join('\n');
+}
+
+function translateReport(text) {
+  if (!text) return '';
+  return text
+    .replace(/carrier\s*:/g, '载具/格式 :')
+    .replace(/camera\s*:/g, '相机 :')
+    .replace(/video\s*:/g, '视频 :')
+    .replace(/accel\s*:/g, '加速度 :')
+    .replace(/gyro\s*:/g, '陀螺仪 :')
+    .replace(/orientation\s*:/g, '姿态 :')
+    .replace(/gps\s*:/g, 'GPS :')
+    .replace(/note\s*:/g, '注 :')
+    .replace(/WARNING\s*:/gi, '警告 :')
+    .replace(/verdict\s*:/g, '结论 :')
+    .replace(/IMU usable/g, 'IMU 可用')
+    .replace(/GPS absent/g, '无 GPS 信号')
+    .replace(/samples/g, '样本')
+    .replace(/max gap/g, '最大间隔')
+    .replace(/median/g, '中位数')
+    .replace(/vibration/g, '震动')
+    .replace(/gravity in world spread/g, '世界系重力散度')
+    .replace(/\bphotos\b/g, '张照片');
 }
 
 function updateLegend() {
@@ -712,11 +721,11 @@ function updateLegend() {
   const bits = [`<b>${clipLabel(c, state.active)}</b>`];
   bits.push(`${c.meta.carrier}${c.meta.camera ? ` · ${c.meta.camera}` : ''}`);
   const s = [];
-  if (c.gyro) s.push(`gyro ${fmtHz(ck.gyro && ck.gyro.rate)}`);
-  if (c.accel) s.push(`accel ${fmtHz(ck.accel && ck.accel.rate)}`);
-  if (c.att) s.push(`attitude ${fmtHz(ck.orientation && ck.orientation.rate)}`);
-  if (c.gps) s.push(`gps ${fmtHz(effectiveHz(ck.gps))}`);
-  if (c.expo) s.push(c.kind === 'photos' ? `exposure ${c.expo.n} photos` : `exposure ${fmtHz(c.expo.rate)}`);
+  if (c.gyro) s.push(`陀螺仪 ${fmtHz(ck.gyro && ck.gyro.rate)}`);
+  if (c.accel) s.push(`加速度 ${fmtHz(ck.accel && ck.accel.rate)}`);
+  if (c.att) s.push(`姿态 ${fmtHz(ck.orientation && ck.orientation.rate)}`);
+  if (c.gps) s.push(`GPS ${fmtHz(effectiveHz(ck.gps))}`);
+  if (c.expo) s.push(c.kind === 'photos' ? `曝光 ${c.expo.n} 张照片` : `曝光 ${fmtHz(c.expo.rate)}`);
   if (s.length) bits.push(s.join(' · '));
   const w = (ck.warnings || []).slice(0, 4);
   for (const x of w) bits.push(`<span class="warn">⚠ ${escapeHtml(x)}</span>`);
@@ -736,12 +745,12 @@ function updateColorbar() {
   }
   const r = state.ranges, c = state.clips[state.active];
   const spec = {
-    time: ['0 s', `${(c ? clipSpan(c) : 0).toFixed(0)} s`],
-    speed: ['0', `${r.speed.toFixed(1)} m/s`],
-    alt: opts.privacy ? ['low', 'high'] : [`${r.altMin.toFixed(0)} m`, `${r.altMax.toFixed(0)} m`],
+    time: ['0 秒', `${(c ? clipSpan(c) : 0).toFixed(0)} 秒`],
+    speed: ['0', `${r.speed.toFixed(1)} 米/秒`],
+    alt: opts.privacy ? ['低', '高'] : [`${r.altMin.toFixed(0)} 米`, `${r.altMax.toFixed(0)} 米`],
     dop: ['0', r.dop.toFixed(1)],
-    gyro: ['0', `${(r.gyro * (opts.gyroDeg ? 180 / Math.PI : 1)).toFixed(0)} ${opts.gyroDeg ? 'deg/s' : 'rad/s'}`],
-    accel: ['0', `${r.accel.toFixed(1)} m/s²`],
+    gyro: ['0', `${(r.gyro * (opts.gyroDeg ? 180 / Math.PI : 1)).toFixed(0)} ${opts.gyroDeg ? '度/秒' : '弧度/秒'}`],
+    accel: ['0', `${r.accel.toFixed(1)} 米/秒²`],
     expo: [fmtEv(r.evMin), fmtEv(r.evMax)],
   }[opts.colorBy] || ['', ''];
   dom.cbLo.textContent = spec[0];
@@ -752,28 +761,28 @@ function updateReadout() {
   const c = state.clips[state.active];
   if (!c) { dom.readout.textContent = ''; return; }
   const t = state.play;
-  const out = [c.kind === 'photos' ? `photo ${Math.round(t) + 1} / ${c.photos.length}` : `t = ${fmtClock(t)}`];
+  const out = [c.kind === 'photos' ? `照片 ${Math.round(t) + 1} / ${c.photos.length}` : `时间 = ${fmtClock(t)}`];
   const gi = c.gps && c.gps.n ? indexAt(t, c.gps.t, c.gps.n) : -1;
   if (gi >= 0 && (c.kind !== 'photos' || c.gps.t[gi] === Math.round(t))) {
     const i = gi;
     if (opts.privacy) {
-      if (c.local) out.push(`local ${(c.local[i * 3]).toFixed(1)} E, ${(c.local[i * 3 + 1]).toFixed(1)} N m`);
-      out.push(`alt ${(c.gps.alt[i] - c.gps.alt[0]).toFixed(1)} m rel`);
+      if (c.local) out.push(`本地坐标 ${(c.local[i * 3]).toFixed(1)} 东, ${(c.local[i * 3 + 1]).toFixed(1)} 北 米`);
+      out.push(`相对高度 ${(c.gps.alt[i] - c.gps.alt[0]).toFixed(1)} 米`);
     } else {
       out.push(`${c.gps.lat[i].toFixed(6)}, ${c.gps.lon[i].toFixed(6)}`);
-      if (c.gps.hasAlt[i]) out.push(`alt ${c.gps.alt[i].toFixed(1)} m`);
+      if (c.gps.hasAlt[i]) out.push(`高度 ${c.gps.alt[i].toFixed(1)} 米`);
       if (c.gps.unix[i] > 0) out.push(new Date(c.gps.unix[i] * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC');
     }
     if (c.kind !== 'photos') {
       const sp = c.gps.speed[i] >= 0 ? c.gps.speed[i] : c.gps.dspeed[i];
-      out.push(`speed ${sp.toFixed(2)} m/s${c.gps.dop[i] > 0 ? ` · dop ${c.gps.dop[i].toFixed(1)}` : ''}`);
+      out.push(`速度 ${sp.toFixed(2)} 米/秒${c.gps.dop[i] > 0 ? ` · DOP ${c.gps.dop[i].toFixed(1)}` : ''}`);
     }
   }
   if (c.gyro) { const i = indexAt(t, c.gyro.t, c.gyro.n);
-    out.push(`|ω| ${(c.gyro.mag[i] * (opts.gyroDeg ? 180 / Math.PI : 1)).toFixed(1)} ${opts.gyroDeg ? 'deg/s' : 'rad/s'}`); }
-  if (c.accel) { const i = indexAt(t, c.accel.t, c.accel.n); out.push(`|a| ${c.accel.mag[i].toFixed(2)} m/s²`); }
+    out.push(`|ω| ${(c.gyro.mag[i] * (opts.gyroDeg ? 180 / Math.PI : 1)).toFixed(1)} ${opts.gyroDeg ? '度/秒' : '弧度/秒'}`); }
+  if (c.accel) { const i = indexAt(t, c.accel.t, c.accel.n); out.push(`|a| ${c.accel.mag[i].toFixed(2)} 米/秒²`); }
   if (c.att) { const i = indexAt(t, c.att.t, c.att.n);
-    out.push(`yaw ${c.att.yaw[i].toFixed(0)}° pitch ${c.att.pitch[i].toFixed(0)}° roll ${c.att.roll[i].toFixed(0)}°`); }
+    out.push(`偏航 ${c.att.yaw[i].toFixed(0)}° 俯仰 ${c.att.pitch[i].toFixed(0)}° 横滚 ${c.att.roll[i].toFixed(0)}°`); }
   const ex = exposureText(c, t);
   if (ex) out.push(ex);
   if (c.kind === 'photos' && !opts.privacy && c.photos[Math.round(t)]) out.push(c.photos[Math.round(t)].name);
@@ -788,11 +797,9 @@ function updateScaleBar() {
   len = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e;
   const px = len / mpp;
   dom.scale.querySelector('.bar').style.width = `${px.toFixed(0)}px`;
-  dom.scaleLabel.textContent = len >= 1000 ? `${(len / 1000).toFixed(len >= 10000 ? 0 : 1)} km` : `${len} m`;
+  dom.scaleLabel.textContent = len >= 1000 ? `${(len / 1000).toFixed(len >= 10000 ? 0 : 1)} 公里` : `${len} 米`;
 }
 
-// A steeper default than Nav.fitSphere's 22 deg: a track seen edge-on reads
-// as a line, and the map under it as a sliver.
 function frameSphere(c, r) {
   r = Math.max(r, 1e-6);
   nav._sceneScale = r;
@@ -833,8 +840,6 @@ function lookDown() {
   state.needRender = true;
 }
 
-// A receiver logged faster than it fixes repeats its timestamp, which makes
-// the median interval zero; the average over the capture still means something.
 function effectiveHz(s) {
   if (!s || !s.count) return 0;
   if (s.rate) return s.rate;
@@ -921,8 +926,8 @@ function wire() {
   bindCheck('opt-stale', 'stale', rebuildAll);
   bindCheck('opt-drops', 'drops', rebuildAll);
   bindCheck('opt-circles', 'circles', rebuildAll);
-  bindRange('opt-sigma', 'sigma', (v) => `${v.toFixed(1)} m/DOP`, rebuildAll);
-  bindRange('opt-lw', 'lw', (v) => `${v.toFixed(1)} px`);
+  bindRange('opt-sigma', 'sigma', (v) => `${v.toFixed(1)} 米/DOP`, rebuildAll);
+  bindRange('opt-lw', 'lw', (v) => `${v.toFixed(1)} 像素`);
   const altEl = $('opt-altscale');
   altEl.value = '0';
   altEl.oninput = () => {
@@ -953,7 +958,7 @@ function wire() {
   bindCheck('opt-triad', 'triad');
   bindCheck('opt-accelvec', 'accelVec');
   bindCheck('opt-gravvec', 'gravVec');
-  bindRange('opt-trail', 'trail', (v) => (v ? `${v} s` : 'off'), rebuildAll);
+  bindRange('opt-trail', 'trail', (v) => (v ? `${v} 秒` : '关闭'), rebuildAll);
   bindRange('opt-triadsize', 'triadSize', (v) => `${Math.round(v * 100)}%`, rebuildAll);
 
   for (const r of ROWS) {
@@ -982,7 +987,7 @@ function wire() {
     $('btn-privacy').textContent = `🔒 截图安全模式：${on ? '开' : '关'}`;
     renderList(); updateLegend(); updateReadout(); refreshCharts();
     const c = state.clips[state.active];
-    dom.report.textContent = c ? (on ? scrubReport(c.report) : c.report) : '—';
+    dom.report.textContent = c ? translateReport(on ? scrubReport(c.report) : c.report) : '—';
     state.needRender = true;
   };
   $('opt-privacy').onchange = (e) => setPrivacy(e.target.checked);
