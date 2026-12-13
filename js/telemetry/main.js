@@ -509,7 +509,6 @@ function clipSpan(clip) {
 
 const fmtShutter = (s) => (s >= 0.3 ? `${s.toFixed(s < 10 ? 1 : 0)} 秒` : `1/${Math.round(1 / s)} 秒`);
 const fmtEv = (v) => (Math.abs(v) < 0.05 ? '0.0 EV' : `${v > 0 ? '+' : ''}${v.toFixed(1)} EV`);
-// The factor rows plot log2 of the value, so a stop is one height anywhere.
 const FACTORS = [
   { key: 'shutter', name: '快门', label: '快门速度', color: '#e05555', fmt: (v) => fmtShutter(2 ** v) },
   { key: 'iso', name: 'ISO', label: '感光度 (ISO)', color: '#4ecb71', fmt: (v) => `ISO ${Math.round(2 ** v)}` },
@@ -611,8 +610,6 @@ function refreshCharts() {
   charts.setPlay(state.play);
   charts.draw();
 }
-// Scrubbing redraws the plots; playback only needs them at eye rate, and a
-// full redraw walks every visible channel's pyramid.
 let lastPlayDraw = 0;
 function refreshPlay(throttle) {
   const now = performance.now();
@@ -719,6 +716,7 @@ function updateLegend() {
   if (!c) { dom.legend.innerHTML = ''; dom.report.textContent = '—'; return; }
   const ck = c.meta.check || {};
   const bits = [`<b>${clipLabel(c, state.active)}</b>`];
+  // 这里保留了原始的载具和相机型号
   bits.push(`${c.meta.carrier}${c.meta.camera ? ` · ${c.meta.camera}` : ''}`);
   const s = [];
   if (c.gyro) s.push(`陀螺仪 ${fmtHz(ck.gyro && ck.gyro.rate)}`);
