@@ -106,7 +106,7 @@ async function gatherEntries(dt) {
   const walk = (entry, prefix) => new Promise((resolve) => {
     if (entry.isFile) {
       out.push({ path: prefix + entry.name, getFile: () => new Promise((res, rej) => entry.file(res, rej)) });
-      if (out.length % 500 === 0) setStatus(`Listing… ${out.length.toLocaleString()} files`);
+      if (out.length % 500 === 0) setStatus(`正在列出… ${out.length.toLocaleString()} 个文件`);
       resolve();
     } else if (entry.isDirectory) {
       const reader = entry.createReader();
@@ -142,14 +142,14 @@ async function scanEntries(entries) {
         if (r.type === 'result') addClip(r);
       } else state.scanned++;
       if (done % 5 === 0 || done === total) {
-        setStatus(`Scanning ${done.toLocaleString()} / ${total.toLocaleString()} — ${state.found} with telemetry`);
+        setStatus(`正在扫描 ${done.toLocaleString()} / ${total.toLocaleString()} — 发现 ${state.found} 个包含遥测`);
         updateCounts();
       }
     }
   };
-  setStatus(`Scanning ${total.toLocaleString()} file${total === 1 ? '' : 's'}…`);
+  setStatus(`正在扫描 ${total.toLocaleString()} 个文件…`);
   await Promise.all(workers.slice(0, POOL).map(lane));
-  setStatus(state.found ? `${state.found} file${state.found === 1 ? '' : 's'} with telemetry` : 'No telemetry found', state.found ? 'ok' : 'err');
+  setStatus(state.found ? `发现 ${state.found} 个文件包含遥测` : '未发现遥测数据', state.found ? 'ok' : 'err');
   updateCounts();
   if (!state.userMoved) fitAll();
 }
@@ -504,13 +504,13 @@ function chan(clip, key, name, color, t, v, scale) {
 }
 
 const ROWS = [
-  { key: 'gyro', label: 'Gyro' }, { key: 'gyroMag', label: 'Gyro magnitude' },
-  { key: 'accel', label: 'Accel' }, { key: 'accelMag', label: 'Accel magnitude' },
-  { key: 'gravity', label: 'Gravity' }, { key: 'att', label: 'Attitude' },
-  { key: 'speed', label: 'GPS speed' }, { key: 'alt', label: 'GPS altitude' },
-  { key: 'dop', label: 'GPS DOP / fix' },
-  { key: 'expo', label: 'Exposure (EV)' }, { key: 'shutter', label: 'Shutter speed' },
-  { key: 'iso', label: 'ISO' }, { key: 'fnum', label: 'Aperture' },
+  { key: 'gyro', label: '陀螺仪' }, { key: 'gyroMag', label: '陀螺仪幅值' },
+  { key: 'accel', label: '加速度计' }, { key: 'accelMag', label: '加速度幅值' },
+  { key: 'gravity', label: '重力' }, { key: 'att', label: '姿态' },
+  { key: 'speed', label: 'GPS 速度' }, { key: 'alt', label: 'GPS 高度' },
+  { key: 'dop', label: 'GPS 精度 / 定位' },
+  { key: 'expo', label: '曝光值 (EV)' }, { key: 'shutter', label: '快门速度' },
+  { key: 'iso', label: '感光度 (ISO)' }, { key: 'fnum', label: '光圈' },
 ];
 
 function clipSpan(clip) {
@@ -523,9 +523,9 @@ const fmtShutter = (s) => (s >= 0.3 ? `${s.toFixed(s < 10 ? 1 : 0)} s` : `1/${Ma
 const fmtEv = (v) => (Math.abs(v) < 0.05 ? '0.0 EV' : `${v > 0 ? '+' : ''}${v.toFixed(1)} EV`);
 // The factor rows plot log2 of the value, so a stop is one height anywhere.
 const FACTORS = [
-  { key: 'shutter', name: 'shutter', label: 'Shutter speed', color: '#e05555', fmt: (v) => fmtShutter(2 ** v) },
-  { key: 'iso', name: 'ISO', label: 'ISO', color: '#4ecb71', fmt: (v) => `ISO ${Math.round(2 ** v)}` },
-  { key: 'fnum', name: 'aperture', label: 'Aperture', color: '#4f8ef7', fmt: (v) => `f/${(2 ** v).toFixed(1)}` },
+  { key: 'shutter', name: '快门', label: '快门速度', color: '#e05555', fmt: (v) => fmtShutter(2 ** v) },
+  { key: 'iso', name: 'ISO', label: '感光度 (ISO)', color: '#4ecb71', fmt: (v) => `ISO ${Math.round(2 ** v)}` },
+  { key: 'fnum', name: '光圈', label: '光圈', color: '#4f8ef7', fmt: (v) => `f/${(2 ** v).toFixed(1)}` },
 ];
 
 function exposureRows(clip, rows) {
@@ -542,7 +542,7 @@ function exposureRows(clip, rows) {
       for (const k of shared)
         if (e.varies[k]) ch.push(chan(clip, `ev${k}`, FACTORS[k].name, FACTORS[k].color, e.t, e.stops[k], 1));
     }
-    rows.push({ label: 'Exposure', unit: 'EV, 0 = mean', sym: true, fmt: fmtEv, channels: ch });
+    rows.push({ label: '曝光值', unit: 'EV, 0 = 平均值', sym: true, fmt: fmtEv, channels: ch });
   }
   FACTORS.forEach((f, k) => {
     if (opts.rows[f.key] && e.any >> k & 1)
@@ -569,30 +569,40 @@ function buildRows(clip) {
   const k = opts.gyroDeg ? 180 / Math.PI : 1;
   const R = '#e05555', G = '#4ecb71', B = '#4f8ef7', Y = '#e0b055';
   const g = clip.gyro, a = clip.accel, gr = clip.gravity, at = clip.att, gp = clip.gps;
-  if (opts.rows.gyro && g) rows.push({ label: 'Gyro', unit: opts.gyroDeg ? 'deg/s' : 'rad/s', sym: true, channels: [
+  
+  if (opts.rows.gyro && g) rows.push({ label: '陀螺仪', unit: opts.gyroDeg ? '度/秒' : '弧度/秒', sym: true, channels: [
     chan(clip, 'gx', 'x', R, g.t, g.x, k), chan(clip, 'gy', 'y', G, g.t, g.y, k), chan(clip, 'gz', 'z', B, g.t, g.z, k)] });
-  if (opts.rows.gyroMag && g) rows.push({ label: '|Gyro|', unit: opts.gyroDeg ? 'deg/s' : 'rad/s', channels: [
+    
+  if (opts.rows.gyroMag && g) rows.push({ label: '|陀螺仪|', unit: opts.gyroDeg ? '度/秒' : '弧度/秒', channels: [
     chan(clip, 'gm', '|w|', Y, g.t, g.mag, k)] });
-  if (opts.rows.accel && a) rows.push({ label: 'Accel', unit: 'm/s²', sym: true, channels: [
+    
+  if (opts.rows.accel && a) rows.push({ label: '加速度', unit: '米/秒²', sym: true, channels: [
     chan(clip, 'ax', 'x', R, a.t, a.x, 1), chan(clip, 'ay', 'y', G, a.t, a.y, 1), chan(clip, 'az', 'z', B, a.t, a.z, 1)] });
-  if (opts.rows.accelMag && a) rows.push({ label: '|Accel|', unit: 'm/s²', channels: [
+    
+  if (opts.rows.accelMag && a) rows.push({ label: '|加速度|', unit: '米/秒²', channels: [
     chan(clip, 'am', '|a|', Y, a.t, a.mag, 1)] });
-  if (opts.rows.gravity && gr) rows.push({ label: 'Gravity', unit: 'unit', sym: true, channels: [
+    
+  if (opts.rows.gravity && gr) rows.push({ label: '重力', unit: '单位向量', sym: true, channels: [
     chan(clip, 'vx', 'x', R, gr.t, gr.x, 1), chan(clip, 'vy', 'y', G, gr.t, gr.y, 1), chan(clip, 'vz', 'z', B, gr.t, gr.z, 1)] });
-  if (opts.rows.att && at) rows.push({ label: 'Attitude', unit: 'deg', channels: [
-    chan(clip, 'yaw', 'yaw', R, at.t, at.yawU, 1), chan(clip, 'pit', 'pitch', G, at.t, at.pitch, 1),
-    chan(clip, 'rol', 'roll', B, at.t, at.rollU, 1)] });
+    
+  if (opts.rows.att && at) rows.push({ label: '姿态角', unit: '度', channels: [
+    chan(clip, 'yaw', '偏航', R, at.t, at.yawU, 1), chan(clip, 'pit', '俯仰', G, at.t, at.pitch, 1),
+    chan(clip, 'rol', '横滚', B, at.t, at.rollU, 1)] });
+    
   if (opts.rows.speed && gp && clip.kind !== 'photos') {
-    const ch = [chan(clip, 'sd', 'from fixes', B, gp.t, gp.dspeed, 1)];
+    const ch = [chan(clip, 'sd', '基于定位点', B, gp.t, gp.dspeed, 1)];
     let any = false;
     for (let i = 0; i < gp.n; i++) if (gp.speed[i] >= 0) { any = true; break; }
-    if (any) ch.push(chan(clip, 'sr', 'reported', Y, gp.t, gp.speed, 1));
-    rows.push({ label: 'Speed', unit: 'm/s', channels: ch });
+    if (any) ch.push(chan(clip, 'sr', '设备上报', Y, gp.t, gp.speed, 1));
+    rows.push({ label: '速度', unit: '米/秒', channels: ch });
   }
-  if (opts.rows.alt && gp) rows.push({ label: opts.privacy ? 'Altitude (relative)' : 'Altitude', unit: 'm', channels: [
-    chan(clip, opts.privacy ? 'alr' : 'al', 'alt', G, gp.t, opts.privacy ? relAlt(gp) : gp.alt, 1)] });
-  if (opts.rows.dop && gp) rows.push({ label: 'DOP / fix', unit: '', channels: [
-    chan(clip, 'dp', 'dop', Y, gp.t, gp.dop, 1), chan(clip, 'fx', 'fix', G, gp.t, Float32Array.from(gp.fix), 1)] });
+  
+  if (opts.rows.alt && gp) rows.push({ label: opts.privacy ? '相对高度' : '海拔高度', unit: '米', channels: [
+    chan(clip, opts.privacy ? 'alr' : 'al', '高度', G, gp.t, opts.privacy ? relAlt(gp) : gp.alt, 1)] });
+    
+  if (opts.rows.dop && gp) rows.push({ label: '精度因子 (DOP) / 定位', unit: '', channels: [
+    chan(clip, 'dp', 'DOP', Y, gp.t, gp.dop, 1), chan(clip, 'fx', '定位状态', G, gp.t, Float32Array.from(gp.fix), 1)] });
+    
   exposureRows(clip, rows);
   return rows;
 }
@@ -902,7 +912,7 @@ function wire() {
     tiles.clear();
     renderList(); updateCounts(); refreshCharts(); updateLegend();
     dom.hint.style.display = '';
-    setStatus('Drop files to begin');
+    setStatus('拖入文件以开始');
   };
 
   $('color-by').onchange = (e) => { opts.colorBy = e.target.value; rebuildAll(); updateColorbar(); };
@@ -969,7 +979,7 @@ function wire() {
     opts.privacy = on;
     $('opt-privacy').checked = on;
     $('btn-privacy').classList.toggle('on', on);
-    $('btn-privacy').textContent = `🔒 Screenshot-safe: ${on ? 'on' : 'off'}`;
+    $('btn-privacy').textContent = `🔒 截图安全模式：${on ? '开' : '关'}`;
     renderList(); updateLegend(); updateReadout(); refreshCharts();
     const c = state.clips[state.active];
     dom.report.textContent = c ? (on ? scrubReport(c.report) : c.report) : '—';
