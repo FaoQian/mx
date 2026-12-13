@@ -1,21 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Spirula Telemetry Viewer</title>
+<title>Spirula 遥测查看器</title>
 <link rel="icon" href="https://harry7557558.github.io/spirula-studio/assets/icon.ico">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/telemetry.css">
 </head>
 <body>
 <div id="header">
-  <div id="logo"><img src="https://harry7557558.github.io/spirula-studio/assets/icon_128.png" /> Spirula <b>Telemetry</b></div>
+  <div id="logo"><img src="https://harry7557558.github.io/spirula-studio/assets/icon_128.png" /> Spirula <b>遥测</b></div>
   <div id="status-dot"></div>
-  <div id="status-text">Drop files to begin</div>
+  <div id="status-text">拖入文件以开始</div>
   <div id="head-right">
-    <button class="chip" id="btn-privacy" title="Hide anything that reveals where this was captured">🔒 Screenshot-safe: off</button>
-    <button id="panel-toggle" title="Toggle panel">⚙️</button>
+    <button class="chip" id="btn-privacy" title="隐藏任何暴露拍摄地点的信息">🔒 截图安全模式：关</button>
+    <button id="panel-toggle" title="折叠/展开面板">⚙️</button>
   </div>
 </div>
 
@@ -24,10 +24,10 @@
     <div id="viewport">
       <canvas id="glcanvas"></canvas>
       <div id="drop-hint">
-        <div class="big">Drop videos, photos, or whole folders</div>
-        <div class="sub">Every file is inspected by content, not by extension: GoPro <b>GPMF</b>,
-        Insta360 trailers, DJI <b>djmd</b> and drone <b>.SRT</b> logs, Google <b>CAMM</b>, Kandao <b>kvar</b>, and JPEG <b>EXIF</b> GPS and exposure.<br>
-        Files stay on your machine — nothing is uploaded, and multi-GB captures are read in place.</div>
+        <div class="big">拖入视频、照片或整个文件夹</div>
+        <div class="sub">每个文件都按内容而非后缀进行检查：GoPro <b>GPMF</b>、
+        Insta360 尾部元数据、DJI <b>djmd</b> 和无人机 <b>.SRT</b> 日志、Google <b>CAMM</b>、Kandao <b>kvar</b>，以及 JPEG 的 <b>EXIF</b> GPS 和曝光信息。<br>
+        文件保留在您的本机上——不会上传，数 GB 的拍摄文件也会原地读取。</div>
       </div>
       <div id="legend"></div>
       <div id="colorbar"><canvas id="cb-canvas" width="140" height="8"></canvas><div id="cb-labels"><span id="cb-lo"></span><span id="cb-hi"></span></div></div>
@@ -41,10 +41,10 @@
       <div id="chart-bar">
         <button class="chip" id="btn-play">▶</button>
         <span id="play-time">0:00</span>
-        <input autocomplete="off" type="range" id="play-rate" min="-1" max="1.4" step="0.1" value="0" title="Playback rate">
+        <input autocomplete="off" type="range" id="play-rate" min="-1" max="1.4" step="0.1" value="0" title="播放速度">
         <span id="play-rate-label">1.0×</span>
-        <button class="chip" id="btn-zoom-reset" title="Reset the time axis (or double-click a plot)">Fit time</button>
-        <span class="hint">drag = scrub · shift-drag = pan · wheel = zoom</span>
+        <button class="chip" id="btn-zoom-reset" title="重置时间轴（或双击图表）">适应时间轴</button>
+        <span class="hint">拖动 = 擦洗 · Shift+拖动 = 平移 · 滚轮 = 缩放</span>
       </div>
       <canvas id="chart-canvas"></canvas>
     </div>
@@ -52,122 +52,122 @@
 
   <div id="panel">
     <div class="section">
-      <div class="section-title">Files</div>
-      <div class="row"><button class="btn" id="btn-open">Browse files…</button></div>
-      <div class="row"><button class="btn" id="btn-open-dir">Browse a folder…</button></div>
+      <div class="section-title">文件</div>
+      <div class="row"><button class="btn" id="btn-open">浏览文件…</button></div>
+      <div class="row"><button class="btn" id="btn-open-dir">浏览文件夹…</button></div>
       <div id="file-list"></div>
-      <div class="stat"><span>Scanned</span><span id="st-scanned">—</span></div>
-      <div class="stat"><span>With telemetry</span><span id="st-found">—</span></div>
-      <div class="row" style="margin-top:8px"><button class="btn" id="btn-clear">Clear all</button></div>
+      <div class="stat"><span>已扫描</span><span id="st-scanned">—</span></div>
+      <div class="stat"><span>包含遥测</span><span id="st-found">—</span></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="btn-clear">清空全部</button></div>
     </div>
 
     <div class="section">
-      <div class="section-title">Track</div>
+      <div class="section-title">轨迹</div>
       <div class="row">
-        <div class="label"><span>Color by</span></div>
+        <div class="label"><span>着色依据</span></div>
         <select autocomplete="off" id="color-by">
-          <option value="file">File</option>
-          <option value="time">Time</option>
-          <option value="speed">Speed</option>
-          <option value="alt">Altitude</option>
-          <option value="dop">DOP</option>
-          <option value="gyro">Gyro magnitude</option>
-          <option value="accel">Accel magnitude</option>
-          <option value="expo">Exposure</option>
+          <option value="file">文件</option>
+          <option value="time">时间</option>
+          <option value="speed">速度</option>
+          <option value="alt">高度</option>
+          <option value="dop">DOP (精度因子)</option>
+          <option value="gyro">陀螺仪幅值</option>
+          <option value="accel">加速度幅值</option>
+          <option value="expo">曝光</option>
         </select>
       </div>
-      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-connect" checked> Connect fixes with lines</label></div>
-      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-points" checked> Show individual fixes</label></div>
-      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-stale"> Include repeated (stale) fixes</label></div>
-      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-drops"> Drop lines to the ground</label></div>
-      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-circles"> Uncertainty circles (DOP)</label></div>
+      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-connect" checked> 用线连接定位点</label></div>
+      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-points" checked> 显示单独的定位点</label></div>
+      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-stale"> 包含重复（陈旧）的定位点</label></div>
+      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-drops"> 向下绘制垂直落地线</label></div>
+      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-circles"> 不确定度圆 (DOP)</label></div>
       <div class="row" id="row-sigma">
-        <div class="label"><span>Circle radius</span><span class="val" id="v-sigma">5.0 m/DOP</span></div>
+        <div class="label"><span>圆半径</span><span class="val" id="v-sigma">5.0 米/DOP</span></div>
         <input autocomplete="off" type="range" id="opt-sigma" min="1" max="20" step="0.5" value="5">
       </div>
       <div class="row">
-        <div class="label"><span>Line width</span><span class="val" id="v-lw">2.5 px</span></div>
+        <div class="label"><span>线宽</span><span class="val" id="v-lw">2.5 像素</span></div>
         <input autocomplete="off" type="range" id="opt-lw" min="1" max="8" step="0.5" value="2.5">
       </div>
       <div class="row">
-        <div class="label"><span>Altitude exaggeration</span><span class="val" id="v-alt">1.0×</span></div>
+        <div class="label"><span>高度夸张程度</span><span class="val" id="v-alt">1.0×</span></div>
         <input autocomplete="off" type="range" id="opt-altscale" min="0" max="2" step="0.05" value="0">
       </div>
     </div>
 
     <div class="section">
-      <div class="section-title">Basemap</div>
+      <div class="section-title">底图</div>
       <div class="row">
-        <div class="label"><span>Source</span></div>
+        <div class="label"><span>来源</span></div>
         <select autocomplete="off" id="basemap"></select>
       </div>
       <div class="row" id="row-custom" style="display:none">
         <input autocomplete="off" type="text" id="custom-url" placeholder="https://…/{z}/{x}/{y}.png?key=…">
       </div>
       <div class="row">
-        <div class="label"><span>Opacity</span><span class="val" id="v-mapa">100%</span></div>
+        <div class="label"><span>透明度</span><span class="val" id="v-mapa">100%</span></div>
         <input autocomplete="off" type="range" id="opt-mapa" min="0" max="1" step="0.05" value="1">
       </div>
       <div class="row">
-        <div class="label"><span>Desaturate</span><span class="val" id="v-mapd">0%</span></div>
+        <div class="label"><span>降低饱和度</span><span class="val" id="v-mapd">0%</span></div>
         <input autocomplete="off" type="range" id="opt-mapd" min="0" max="1" step="0.05" value="0">
       </div>
       <div class="row">
-        <div class="label"><span>Ground plane</span></div>
+        <div class="label"><span>地平面</span></div>
         <select autocomplete="off" id="ground-mode">
-          <option value="first">First fix altitude</option>
-          <option value="min">Lowest fix</option>
-          <option value="sea">Sea level (WGS-84)</option>
+          <option value="first">首个定位点高度</option>
+          <option value="min">最低定位点</option>
+          <option value="sea">海平面 (WGS-84)</option>
         </select>
       </div>
     </div>
 
     <div class="section">
-      <div class="section-title">IMU in the viewport</div>
-      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-triad" checked> Attitude triad at the playhead</label></div>
-      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-accelvec"> Acceleration vector</label></div>
-      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-gravvec"> Gravity direction</label></div>
+      <div class="section-title">视口中的 IMU</div>
+      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-triad" checked> 播放头处的姿态三轴坐标系</label></div>
+      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-accelvec"> 加速度向量</label></div>
+      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-gravvec"> 重力方向</label></div>
       <div class="row">
-        <div class="label"><span>Attitude trail every</span><span class="val" id="v-trail">off</span></div>
+        <div class="label"><span>姿态轨迹间隔</span><span class="val" id="v-trail">关闭</span></div>
         <input autocomplete="off" type="range" id="opt-trail" min="0" max="12" step="1" value="0">
       </div>
       <div class="row">
-        <div class="label"><span>Overlay size</span><span class="val" id="v-triadsize">12%</span></div>
+        <div class="label"><span>覆盖物大小</span><span class="val" id="v-triadsize">12%</span></div>
         <input autocomplete="off" type="range" id="opt-triadsize" min="0.02" max="0.4" step="0.01" value="0.12">
       </div>
     </div>
 
     <div class="section">
-      <div class="section-title">Plots</div>
+      <div class="section-title">图表</div>
       <div id="row-toggles"></div>
-      <div class="row check" style="margin-top:8px"><label><input autocomplete="off" type="checkbox" id="opt-gyrodeg" checked> Gyro in deg/s</label></div>
+      <div class="row check" style="margin-top:8px"><label><input autocomplete="off" type="checkbox" id="opt-gyrodeg" checked> 陀螺仪单位：度/秒</label></div>
     </div>
 
     <div class="section">
-      <div class="section-title">View</div>
-      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-grid" checked> Grid</label></div>
-      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-axes" checked> Axes (east / north / up)</label></div>
-      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-follow"> Camera follows the playhead</label></div>
+      <div class="section-title">视图</div>
+      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-grid" checked> 网格</label></div>
+      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-axes" checked> 坐标轴 (东 / 北 / 天)</label></div>
+      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-follow"> 相机跟随播放头</label></div>
       <div class="row">
-        <div class="label"><span>Navigation</span></div>
+        <div class="label"><span>导航</span></div>
         <select autocomplete="off" id="nav-mode">
-          <option value="turntable" selected>Turntable</option>
-          <option value="trackball">Trackball</option>
-          <option value="fly">Free fly</option>
+          <option value="turntable" selected>转盘模式</option>
+          <option value="trackball">轨迹球模式</option>
+          <option value="fly">自由飞行</option>
         </select>
       </div>
-      <div class="row"><button class="btn" id="btn-fit">Fit all tracks</button></div>
-      <div class="row"><button class="btn" id="btn-top">Look straight down</button></div>
+      <div class="row"><button class="btn" id="btn-fit">适应所有轨迹</button></div>
+      <div class="row"><button class="btn" id="btn-top">垂直俯视</button></div>
     </div>
 
     <div class="section">
-      <div class="section-title">Screenshot safety</div>
-      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-privacy"> Hide anything locating this capture</label></div>
-      <div class="note">Hides the basemap, latitude/longitude, absolute altitude, wall-clock times and file names. Shapes, distances and every IMU stream stay.</div>
+      <div class="section-title">截图安全</div>
+      <div class="row check"><label><input autocomplete="off" type="checkbox" id="opt-privacy"> 隐藏任何暴露拍摄地点的信息</label></div>
+      <div class="note">隐藏底图、经纬度、绝对高度、真实时间戳和文件名。形状、距离和所有 IMU 数据流将保留。</div>
     </div>
 
     <div class="section">
-      <div class="section-title">Report</div>
+      <div class="section-title">报告</div>
       <pre id="report">—</pre>
     </div>
   </div>
